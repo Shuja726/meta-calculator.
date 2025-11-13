@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meta Ads P&L Calculator</title>
+<style>
+  /* Base */
+  body { font-family: Arial, sans-serif; padding: 20px; background:#f8fafc; color:#0f1724; }
+  input { padding:8px; width:100%; margin-bottom:10px; border-radius:6px; border:1px solid #ccc; font-size:14px; }
+  button { padding:10px 15px; margin-right:10px; cursor:pointer; border:none; border-radius:6px; font-weight:600; }
+  .btn-primary{background:#0ea5a2;color:white;}
+  .btn-ghost{background:#eef2ff;color:#3730a3;}
+  
+  /* Result box */
+  .result {margin-top:20px; padding:20px; border-radius:10px; background:#f1f5f9;}
+  .status {font-size:20px; font-weight:700; margin-bottom:10px;}
+  
+  /* Number styles */
+  .profit {color:#16a34a; font-weight:700; font-family: 'Roboto Mono', monospace; transform: translateZ(0);}
+  .loss {color:#ef4444; font-weight:700; font-family: 'Roboto Mono', monospace; transform: translateZ(0);}
+  .highlight {font-weight:700; font-family: 'Roboto Mono', monospace; transform: translateZ(0);}
+  
+  /* Headings */
+  h2,h3 { margin:10px 0; }
+</style>
+</head>
+<body>
+
+<h2>Meta Ads P&L Calculator</h2>
+
+<label>Product Price (USD)</label>
+<input id="price" type="number" value="24.99" step="0.01">
+
+<label>Product Cost (USD)</label>
+<input id="cost" type="number" value="3.50" step="0.01">
+
+<label>Shipping (USD)</label>
+<input id="shipping" type="number" value="2.00" step="0.01">
+
+<label>Transaction Fee (%)</label>
+<input id="feesPercent" type="number" value="3.00" step="0.01">
+
+<label>Ad Spend (USD)</label>
+<input id="adspend" type="number" value="100.00" step="0.01">
+
+<label>Meta Top-Up (%)</label>
+<input id="metaFeePercent" type="number" value="5.00" step="0.01">
+
+<label>Number of Orders</label>
+<input id="orders" type="number" value="10" step="1">
+
+<label>USDT Rate (₹ per USDT)</label>
+<input id="usdtRate" type="number" value="95" step="0.01">
+
+<div style="margin-top:10px;">
+  <button class="btn btn-primary" id="calcBtn">Calculate</button>
+  <button class="btn btn-ghost" id="resetBtn">Reset</button>
+</div>
+
+<div class="result" id="results"></div>
+
+<script>
+function fmtUSD(n){return '$'+n.toFixed(2);}
+function fmtINR(n){return '₹'+n.toFixed(2);}
+
+function calculate(){
+  const price = parseFloat(document.getElementById('price').value)||0;
+  const cost = parseFloat(document.getElementById('cost').value)||0;
+  const shipping = parseFloat(document.getElementById('shipping').value)||0;
+  const feesPercent = parseFloat(document.getElementById('feesPercent').value)||0;
+  const adspend = parseFloat(document.getElementById('adspend').value)||0;
+  const metaFeePercent = parseFloat(document.getElementById('metaFeePercent').value)||0;
+  const orders = parseFloat(document.getElementById('orders').value)||0;
+  const usdtRate = parseFloat(document.getElementById('usdtRate').value)||1;
+
+  // Per-order transaction fee
+  const transactionFee = price*(feesPercent/100);
+
+  // USD calculations
+  const revenue = price*orders;
+  const metaFee = adspend*(metaFeePercent/100);
+  const totalAdSpend = adspend+metaFee;
+  const totalCosts = (cost+shipping)*orders + transactionFee*orders + totalAdSpend;
+  const netProfit = revenue - totalCosts;
+  const profitMargin = revenue>0 ? (netProfit/revenue)*100 : 0;
+  const roas = totalAdSpend>0 ? revenue/totalAdSpend : 0;
+  const actualCPP = orders>0 ? totalAdSpend/orders : 0;
+  const breakevenCPP = price - (cost+shipping+transactionFee);
+  const breakevenROAS = breakevenCPP>0 ? price/breakevenCPP : Infinity;
+
+  // INR conversions
+  const revenueINR = revenue*usdtRate;
+  const totalAdSpendINR = totalAdSpend*usdtRate;
+  const totalCostsINR = totalCosts*usdtRate;
+  const netProfitINR = netProfit*usdtRate;
+  const actualCPP_INR = actualCPP*usdtRate;
+  const breakevenCPP_INR = breakevenCPP*usdtRate;
+
+  // Profit/Loss Status
+  const statusText = netProfit>=0 ? '✅ PROFITABLE' : '❌ LOSS';
+  const statusClass = netProfit>=0 ? 'profit' : 'loss';
+
+  // Render results
+  document.getElementById('results').innerHTML = `
+    <div class="status ${statusClass}">${statusText}</div>
+
+    <h3>USD</h3>
+    Revenue: <span class="highlight">${fmtUSD(revenue)}</span><br>
+    Total Ad Spend: <span class="highlight">${fmtUSD(totalAdSpend)}</span><br>
+    Total Costs: <span class="highlight">${fmtUSD(totalCosts)}</span><br>
+    Net Profit: <span class="${statusClass}">${fmtUSD(netProfit)}</span><br>
+    Profit Margin: <span class="highlight">${profitMargin.toFixed(2)}%</span><br>
+    ROAS: <span class="highlight">${roas.toFixed(2)}x</span><br>
+    Actual CPP: <span class="highlight">${fmtUSD(actualCPP)}</span><br>
+    Breakeven CPP: <span class="highlight">${fmtUSD(breakevenCPP)}</span><br>
+    Breakeven ROAS: <span class="highlight">${breakevenROAS.toFixed(2)}x</span><br>
+
+    <h3>INR (USDT)</h3>
+    Revenue: <span class="highlight">${fmtINR(revenueINR)}</span><br>
+    Total Ad Spend: <span class="highlight">${fmtINR(totalAdSpendINR)}</span><br>
+    Total Costs: <span class="highlight">${fmtINR(totalCostsINR)}</span><br>
+    Net Profit: <span class="${statusClass}">${fmtINR(netProfitINR)}</span><br>
+    Actual CPP: <span class="highlight">${fmtINR(actualCPP_INR)}</span><br>
+    Breakeven CPP: <span class="highlight">${fmtINR(breakevenCPP_INR)}</span><br>
+  `;
+}
+
+// Event listeners
+document.getElementById('calcBtn').addEventListener('click', calculate);
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  document.getElementById('price').value='24.99';
+  document.getElementById('cost').value='3.50';
+  document.getElementById('shipping').value='2.00';
+  document.getElementById('feesPercent').value='3.00';
+  document.getElementById('adspend').value='100.00';
+  document.getElementById('metaFeePercent').value='5.00';
+  document.getElementById('orders').value='10';
+  document.getElementById('usdtRate').value='95';
+  document.getElementById('results').innerHTML='';
+});
+</script>
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
